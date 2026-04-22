@@ -3,30 +3,63 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>School Result Portal</title>
+    <title>School Result & Fee Portal</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #printArea, #printArea * { visibility: visible; }
+            #printArea { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none; }
+        }
+    </style>
 </head>
-<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+<body class="bg-slate-50 flex items-center justify-center min-h-screen p-4 font-sans">
 
-    <div class="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h2 class="text-2xl font-bold mb-6 text-center text-blue-600">Semester Result 2026</h2>
-        
-        <div class="mb-4">
-            <input type="text" id="rollNo" placeholder="Roll Number Daalein (e.g. 101)" 
-                class="w-full p-3 border rounded border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+    <div class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md border border-slate-200">
+        <div class="text-center mb-6">
+            <h1 class="text-2xl font-black text-slate-800 tracking-tight">EDUREAL HUB</h1>
+            <p class="text-slate-500 text-sm">Agra, Uttar Pradesh</p>
         </div>
         
-        <button onclick="getResult()" 
-            class="w-full bg-blue-600 text-white p-3 rounded font-semibold hover:bg-blue-700 transition">
-            Result Dekhein
-        </button>
-
-        <div id="resultBox" class="mt-8 hidden border-t pt-4">
-            <h3 class="text-lg font-bold text-gray-800" id="studentName"></h3>
-            <p class="text-gray-600">Marks: <span id="marks" class="font-bold"></span></p>
-            <p class="mt-2">Fees Status: <span id="status" class="px-2 py-1 rounded text-sm"></span></p>
+        <div class="space-y-4 no-print">
+            <input type="text" id="rollNo" placeholder="Roll Number (e.g. 101)" 
+                class="w-full p-4 bg-slate-100 border-none rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-lg font-medium">
             
-            <div id="actionButtons" class="mt-4">
+            <button onclick="getResult()" 
+                class="w-full bg-blue-600 text-white p-4 rounded-xl font-bold shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all">
+                Result & Slip Check Karein
+            </button>
+        </div>
+
+        <div id="resultBox" class="mt-8 hidden animate-in fade-in zoom-in duration-300">
+            <div id="printArea" class="p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+                <div class="text-center mb-4">
+                    <h2 class="font-bold text-lg text-slate-700">OFFICIAL SEMESTER SLIP</h2>
+                    <p class="text-xs text-slate-400">Session 2025-26</p>
+                </div>
+                
+                <div class="space-y-3">
+                    <div class="flex justify-between border-b pb-2">
+                        <span class="text-slate-500">Student:</span>
+                        <span id="studentName" class="font-bold text-slate-800 uppercase text-right"></span>
+                    </div>
+                    <div class="flex justify-between border-b pb-2">
+                        <span class="text-slate-500">Roll Number:</span>
+                        <span id="displayRoll" class="font-bold text-slate-800"></span>
+                    </div>
+                    <div class="flex justify-between border-b pb-2">
+                        <span class="text-slate-500">Result Status:</span>
+                        <span id="marks" class="font-bold text-blue-600"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Fee Status:</span>
+                        <span id="status" class="font-bold px-2 py-0.5 rounded text-sm"></span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="actionButtons" class="mt-6 no-print">
                 </div>
         </div>
     </div>
@@ -34,8 +67,11 @@
     <script>
         async function getResult() {
             const roll = document.getElementById('rollNo').value;
-            const workerUrl = 'YOUR_CLOUDFLARE_WORKER_URL'; // Apna Worker URL yahan dalein
+            // APNA WORKER URL YAHAN DALEIN
+            const workerUrl = 'https://school-result-portal.richardsontexas01.workers.dev'; 
             
+            if(!roll) return alert("Roll number daalna zaroori hai!");
+
             try {
                 const response = await fetch(`${workerUrl}?roll=${roll}`);
                 const data = await response.json();
@@ -43,6 +79,7 @@
                 if(data && !data.error) {
                     document.getElementById('resultBox').classList.remove('hidden');
                     document.getElementById('studentName').innerText = data.name;
+                    document.getElementById('displayRoll').innerText = data.roll;
                     document.getElementById('marks').innerText = data.marks;
                     
                     const statusEl = document.getElementById('status');
@@ -50,18 +87,25 @@
                     
                     const actionBtn = document.getElementById('actionButtons');
                     
-                    if(data.payment === 'Paid') {
-                        statusEl.className = "bg-green-100 text-green-800 px-2 py-1 rounded text-sm";
-                        actionBtn.innerHTML = `<button onclick="window.print()" class="w-full bg-green-500 text-white p-2 rounded mt-2">Print Result & Slip</button>`;
+                    if(data.payment.toLowerCase() === 'paid') {
+                        statusEl.className = "bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded text-sm";
+                        actionBtn.innerHTML = `
+                            <button onclick="window.print()" class="w-full bg-green-600 text-white p-4 rounded-xl font-bold shadow-lg shadow-green-200">
+                                Download/Print Slip
+                            </button>`;
                     } else {
-                        statusEl.className = "bg-red-100 text-red-800 px-2 py-1 rounded text-sm";
-                        actionBtn.innerHTML = `<button class="w-full bg-orange-500 text-white p-2 rounded mt-2">Pay Fees Online</button>`;
+                        statusEl.className = "bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded text-sm";
+                        actionBtn.innerHTML = `
+                            <button class="w-full bg-orange-500 text-white p-4 rounded-xl font-bold shadow-lg shadow-orange-200">
+                                Online Fees Jama Karein
+                            </button>
+                            <p class="text-center text-xs text-slate-400 mt-2">Fees pending hone ki wajah se result lock hai.</p>`;
                     }
                 } else {
-                    alert("Roll number nahi mila!");
+                    alert("Maaf kijiye, ye Roll Number record mein nahi hai.");
                 }
             } catch (err) {
-                alert("Technical error! Worker check karein.");
+                alert("Server Connection Error!");
             }
         }
     </script>
